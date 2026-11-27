@@ -2,9 +2,10 @@ import { create } from 'zustand';
 import { pressing } from '../lib/audio/engine.js';
 
 /**
- * Playback state machine over two sources:
- *   pressing  the generated, full-length track every record has (free, in-browser)
- *   spotify   the real Spotify track, for records that carry a spotifyUri
+ * Playback state machine over three sources:
+ *   pressing  the generated, full-length track every fictional record has (free, in-browser)
+ *   youtube   full songs from official YouTube uploads (real releases), free, no account
+ *   spotify   the real Spotify album/track; full songs only when the visitor is logged in
  *
  * phase:
  *   idle      nothing playing (arm up, disc still)
@@ -12,12 +13,14 @@ import { pressing } from '../lib/audio/engine.js';
  *   playing   the source reported playback (disc spins)
  *   paused    paused by us or by the source's own controls
  *
- * Both sources emit { isPaused, isBuffering, position, duration } in ms, and
+ * Every source emits { isPaused, isBuffering, position, duration } in ms and
  * only the active source's updates are applied, so the UI has one code path.
  */
-let controller = null; // Spotify embed controller
+let spotify = null; // Spotify embed controller
+let youtube = null; // YouTube player wrapper (lib/youtube.js)
 let startTimer = null;
 const START_TIMEOUT = 9000;
+const SPOTIFY_PREVIEW_MS = 31000; // Spotify serves 30s previews to logged-out listeners
 
 const clearStart = () => {
   clearTimeout(startTimer);
@@ -27,18 +30,28 @@ const clearStart = () => {
 export const usePlayer = create((set, get) => {
   const activeSource = (record = null) => sourceFor(record ?? get().record, get().source);
 
-  const backendPause = () => {
+  const pauseAll = () => {
     pressing.pause();
-    controller?.pause();
+    spotify?.pause();
+    youtube?.pause();
   };
 
   pressing.on((u) => {
-    if (activeSource(get().record) === 'pressing') get()._onUpdate(u);
+    if (activeSource() === 'pressing') get()._onUpdate(u);
   });
 
+  const startTimeout = () => {
+    clearStart();
+    startTimer = setTimeout(() => {
+      if (get().phase === 'starting') set({ phase: 'idle', notice: 'Couldn’t start playback. Try again.' });
+    }, START_TIMEOUT);
+  };
+
   return {
-    source: 'pressing', // preferred source when a record has both
+    source: 'pressing', // visitor's preferred source; see sourceFor()
     api: 'loading', // Spotify embed: loading | ready | error
+    yt: 'idle', // YouTube player: idle | loading | ready | error
+    spotifyMode: 'unknown', // unknown | preview (30s clips: not logged in) | full
     phase: 'idle',
     cuedUri: null, // what the Spotify embed currently has loaded
     slug: null, // record the player is cued to
@@ -48,31 +61,63 @@ export const usePlayer = create((set, get) => {
     pendingPlay: false,
     notice: null,
 
+    // ── Spotify ──
     attach(ctrl) {
-      controller = ctrl;
+      spotify = ctrl;
       ctrl.addListener('ready', () => {
         set({ api: 'ready' });
-        if (get().pendingPlay && activeSource(get().record) === 'spotify') {
+        if (get().pendingPlay && activeSource() === 'spotify') {
           set({ pendingPlay: false });
-          controller.play();
+          spotify.play();
         }
       });
       ctrl.addListener('playback_update', (e) => {
         if (get().api === 'loading' && e.data.duration > 0) set({ api: 'ready' }); // some loads skip 'ready'
-        if (activeSource(get().record) === 'spotify') get()._onUpdate(e.data);
+        if (activeSource() !== 'spotify') return;
+        if (e.data.duration > 0) set({ spotifyMode: e.data.duration <= SPOTIFY_PREVIEW_MS ? 'preview' : 'full' });
+        get()._onUpdate(e.data);
       });
     },
 
     fail(message) {
       set({ api: 'error' });
-      if (activeSource(get().record) === 'spotify') set({ notice: message, phase: 'idle' });
+      if (activeSource() === 'spotify') set({ notice: message, phase: 'idle' });
+    },
+
+    // ── YouTube ──
+    ytLoading() {
+      set({ yt: 'loading' });
+    },
+    attachYouTube(player) {
+      youtube = player;
+    },
+    ytReady() {
+      set({ yt: 'ready' });
+      const record = get().record;
+      if (record?.youtubeIds?.length) youtube.cue(record.youtubeIds);
+      if (get().pendingPlay && activeSource() === 'youtube') {
+        set({ pendingPlay: false });
+        youtube.play();
+      }
+    },
+    ytUpdate(u) {
+      if (activeSource() === 'youtube') get()._onUpdate(u);
+    },
+    ytError(message) {
+      if (activeSource() !== 'youtube') return;
+      clearStart();
+      set({ phase: 'idle', notice: `${message} Try Spotify instead.` });
+    },
+    ytFail(message) {
+      set({ yt: 'error' });
+      if (activeSource() === 'youtube') set({ phase: 'idle', notice: message });
     },
 
     /** Point the player at a record without playing it. */
     cue(record) {
       const { slug, cuedUri } = get();
       if (record.slug === slug) return;
-      backendPause();
+      pauseAll();
       clearStart();
       pressing.load(record);
       set({
@@ -85,25 +130,21 @@ export const usePlayer = create((set, get) => {
         notice: null,
       });
       const uri = record.spotifyUri;
-      if (uri && controller && uri !== cuedUri) {
+      if (uri && spotify && uri !== cuedUri) {
         set({ cuedUri: uri, api: 'loading' });
-        controller.loadUri(uri);
+        spotify.loadUri(uri);
       }
+      if (record.youtubeIds?.length && youtube && get().yt === 'ready') youtube.cue(record.youtubeIds);
     },
 
-    /** Switch between the pressing and Spotify for records that have both. */
+    /** Change the preferred source (the dock's source switch). */
     setSource(source) {
       if (source === get().source) return;
-      backendPause();
+      pauseAll();
       clearStart();
       const record = get().record;
-      set({
-        source,
-        phase: 'idle',
-        position: 0,
-        duration: source === 'pressing' && record ? pressing.plan.duration * 1000 : 0,
-        pendingPlay: false,
-      });
+      set({ source, phase: 'idle', position: 0, pendingPlay: false, notice: null });
+      set({ duration: sourceFor(record, source) === 'pressing' && record ? pressing.plan.duration * 1000 : 0 });
     },
 
     toggle(record) {
@@ -118,19 +159,16 @@ export const usePlayer = create((set, get) => {
       }
 
       if (which === 'spotify' && get().api === 'error') {
-        set({
-          notice: record.official
-            ? 'Spotify is unavailable right now. Ask at the counter to hear it.'
-            : 'Spotify is unavailable. Switch to the free pressing.',
-        });
+        set({ notice: 'Spotify is unavailable right now.' });
+        return;
+      }
+      if (which === 'youtube' && get().yt === 'error') {
+        set({ notice: 'YouTube is unavailable right now. Try Spotify.' });
         return;
       }
 
       set({ phase: 'starting', notice: null });
-      clearStart();
-      startTimer = setTimeout(() => {
-        if (get().phase === 'starting') set({ phase: 'idle', notice: 'Couldn’t start playback. Try again.' });
-      }, START_TIMEOUT);
+      startTimeout();
 
       if (which === 'pressing') {
         pressing.load(record);
@@ -138,38 +176,52 @@ export const usePlayer = create((set, get) => {
         return;
       }
 
+      if (which === 'youtube') {
+        // The dock creates the YouTube player the first time it's needed;
+        // ytReady() then starts playback.
+        if (!youtube || get().yt !== 'ready') {
+          set({ pendingPlay: true });
+          return;
+        }
+        youtube.cue(record.youtubeIds);
+        youtube.play();
+        return;
+      }
+
       const { cuedUri } = get();
-      if (!controller || cuedUri !== record.spotifyUri || get().api !== 'ready') {
+      if (!spotify || cuedUri !== record.spotifyUri || get().api !== 'ready') {
         set({ pendingPlay: true });
-        if (controller && cuedUri !== record.spotifyUri) {
+        if (spotify && cuedUri !== record.spotifyUri) {
           set({ cuedUri: record.spotifyUri, api: 'loading' });
-          controller.loadUri(record.spotifyUri);
+          spotify.loadUri(record.spotifyUri);
         }
         // Fallback in case the embed never emits 'ready' for this load.
         setTimeout(() => {
-          if (get().pendingPlay && controller) {
+          if (get().pendingPlay && spotify && activeSource() === 'spotify') {
             set({ pendingPlay: false });
-            controller.play();
+            spotify.play();
           }
         }, 1800);
         return;
       }
-      if (phase === 'paused' && get().position > 0) controller.resume();
-      else controller.play();
+      if (phase === 'paused' && get().position > 0) spotify.resume();
+      else spotify.play();
     },
 
     pause() {
       const { phase } = get();
       if (phase !== 'playing' && phase !== 'starting') return;
       clearStart();
-      if (activeSource(get().record) === 'pressing') pressing.pause();
-      else controller?.pause();
+      const which = activeSource();
+      if (which === 'pressing') pressing.pause();
+      else if (which === 'youtube') youtube?.pause();
+      else spotify?.pause();
       set({ phase: 'paused', pendingPlay: false });
     },
 
     /** Seek the pressing to a fraction of its length. */
     seek(fraction) {
-      if (activeSource(get().record) !== 'pressing') return;
+      if (activeSource() !== 'pressing') return;
       pressing.seek(Math.min(1, Math.max(0, fraction)));
     },
 
@@ -200,10 +252,29 @@ export const usePlayer = create((set, get) => {
 export const armDown = (phase) => phase === 'starting' || phase === 'playing';
 
 /**
- * Which source will play for `record` right now. Real releases (`official`)
- * always play Spotify: the generated pressing would pass synth music off as the band.
+ * Which source plays `record`, given the visitor's preferred `source`.
+ *
+ * Real releases (`official`) never use the generated pressing, which would pass
+ * synth music off as the band. They default to YouTube (full songs, no
+ * account), and use Spotify when the visitor picks it.
  */
 export function sourceFor(record, source) {
-  if (record?.official && record.spotifyUri) return 'spotify';
-  return source === 'spotify' && record?.spotifyUri ? 'spotify' : 'pressing';
+  if (!record) return 'pressing';
+  const hasYT = Boolean(record.youtubeIds?.length);
+  const hasSpotify = Boolean(record.spotifyUri);
+  if (record.official) {
+    if (source === 'spotify' && hasSpotify) return 'spotify';
+    if (hasYT) return 'youtube';
+    return hasSpotify ? 'spotify' : 'pressing';
+  }
+  return source === 'spotify' && hasSpotify ? 'spotify' : 'pressing';
+}
+
+/** Sources the visitor can switch between for `record`. */
+export function sourcesFor(record) {
+  if (!record) return [];
+  if (record.official) {
+    return [record.youtubeIds?.length && 'youtube', record.spotifyUri && 'spotify'].filter(Boolean);
+  }
+  return record.spotifyUri ? ['pressing', 'spotify'] : ['pressing'];
 }

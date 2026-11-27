@@ -67,28 +67,32 @@ export const RECORDS = [
 // label). Catalogue numbers are left out rather than guessed. Sleeves are the
 // shop's own generated art, not the copyrighted originals. Every Spotify album
 // ID was checked against https://open.spotify.com/oembed on 2026-11-26.
-// [artist, title, genre, year, label, format, price (cents), condition, spotify album id]
+// [artist, title, genre, year, label, format, price (cents), condition, spotify album id, youtube video ids]
+//
+// YouTube: full songs from the artists' official channels or their labels'
+// official "Topic" channels only (never fan uploads). Each ID was checked with
+// https://www.youtube.com/oembed (uploader + embeddable) on 2026-11-27.
 export const OFFICIAL = [
-  ['Metallica', "Kill 'Em All", 'Thrash Metal', 1983, 'Megaforce', 'LP', 3600, 'VG+', '6FMPDVTm8l5IrEQla46VQl'],
-  ['Metallica', 'Ride the Lightning', 'Thrash Metal', 1984, 'Megaforce', 'LP', 3800, 'VG+', '7a1dlwArQK6OCHkr2SNlZR'],
-  ['Metallica', 'Master of Puppets', 'Thrash Metal', 1986, 'Elektra', 'LP', 4500, 'NM', '41bTjcSaiEe4G40RVVHbux'],
-  ['Metallica', '...And Justice for All', 'Thrash Metal', 1988, 'Elektra', '2xLP', 4200, 'VG+', '6Eycw3dwcDMEFSqkUvLQ7g'],
-  ['Metallica', 'Metallica', 'Heavy Metal', 1991, 'Elektra', '2xLP', 4000, 'NM', '2Kh43m04B1UkVcpcRa1Zug'],
-  ["Guns N' Roses", 'Appetite for Destruction', 'Hard Rock', 1987, 'Geffen', 'LP', 3900, 'NM', '3I9Z1nDCL4E0cP62flcbI5'],
-  ["Guns N' Roses", "G N' R Lies", 'Hard Rock', 1988, 'Geffen', 'LP', 2800, 'VG+', '1RCAG3LrDwYsNU5ZiUJlWi'],
-  ["Guns N' Roses", 'Use Your Illusion I', 'Hard Rock', 1991, 'Geffen', '2xLP', 4800, 'VG+', '0CxPbTRARqKUYighiEY9Sz'],
-  ["Guns N' Roses", 'Use Your Illusion II', 'Hard Rock', 1991, 'Geffen', '2xLP', 4800, 'VG+', '00eiw4KOJZ7eC3NBEpmH4C'],
-  ['AC/DC', 'Back in Black', 'Hard Rock', 1980, 'Atlantic', 'LP', 3400, 'NM', '6mUdeDZCsExyJLMdAfDuwh'],
-  ['Led Zeppelin', 'Led Zeppelin IV', 'Hard Rock', 1971, 'Atlantic', 'LP', 4200, 'VG+', '1Ugdi2OTxKopVVqsprp5pb'],
-  ['Black Sabbath', 'Paranoid', 'Heavy Metal', 1970, 'Vertigo', 'LP', 3900, 'VG+', '4kA2o0L3tz9vFKJetiFUJI'],
-  ['Iron Maiden', 'The Number of the Beast', 'Heavy Metal', 1982, 'EMI', 'LP', 3500, 'NM', '1eNQWWDcjDNy6cpUlv1gfK'],
-  ['Deep Purple', 'Machine Head', 'Hard Rock', 1972, 'Purple', 'LP', 3200, 'VG+', '1EK3a0Yctg4d3nGQzE4Uty'],
-  ['Queen', 'A Night at the Opera', 'Rock', 1975, 'EMI', 'LP', 3600, 'VG+', '7HVoV2lgVsmuiHsjbbUJB4'],
-  ['Pink Floyd', 'The Dark Side of the Moon', 'Prog Rock', 1973, 'Harvest', 'LP', 4400, 'NM', '4LH4d3cOWNNsVw41Gqt2kv'],
-  ['Nirvana', 'Nevermind', 'Grunge', 1991, 'DGC', 'LP', 3300, 'NM', '2UJcKiJxNryhL050F5Z1Fk'],
-  ['Pearl Jam', 'Ten', 'Grunge', 1991, 'Epic', 'LP', 3000, 'VG+', '5B4PYA7wNN4WdEXdIJu58a'],
-  ['Van Halen', 'Van Halen', 'Hard Rock', 1978, 'Warner Bros.', 'LP', 2900, 'VG+', '7DdEbYFPKTZ8KB4z6L4UnQ'],
-  ['Def Leppard', 'Hysteria', 'Hard Rock', 1987, 'Mercury', 'LP', 2600, 'VG+', '1ja2qzCrh6bZykcojbZs82'],
+  ['Metallica', "Kill 'Em All", 'Thrash Metal', 1983, 'Megaforce', 'LP', 3600, 'VG+', '6FMPDVTm8l5IrEQla46VQl', ['QALiKfoG6PQ']],
+  ['Metallica', 'Ride the Lightning', 'Thrash Metal', 1984, 'Megaforce', 'LP', 3800, 'VG+', '7a1dlwArQK6OCHkr2SNlZR', ['9HZ_tx8aWuA']],
+  ['Metallica', 'Master of Puppets', 'Thrash Metal', 1986, 'Elektra', 'LP', 4500, 'NM', '41bTjcSaiEe4G40RVVHbux', ['c65yR7FWJsM']],
+  ['Metallica', '...And Justice for All', 'Thrash Metal', 1988, 'Elektra', '2xLP', 4200, 'VG+', '6Eycw3dwcDMEFSqkUvLQ7g', ['WM8bTdBs-cw']],
+  ['Metallica', 'Metallica', 'Heavy Metal', 1991, 'Elektra', '2xLP', 4000, 'NM', '2Kh43m04B1UkVcpcRa1Zug', ['CD-E-LDc384', 'tAGnKpE4NCI']],
+  ["Guns N' Roses", 'Appetite for Destruction', 'Hard Rock', 1987, 'Geffen', 'LP', 3900, 'NM', '3I9Z1nDCL4E0cP62flcbI5', ['o1tj2zJ2Wvg', '1w7OgIMMRc4', 'Rbm6GXllBiw']],
+  ["Guns N' Roses", "G N' R Lies", 'Hard Rock', 1988, 'Geffen', 'LP', 2800, 'VG+', '1RCAG3LrDwYsNU5ZiUJlWi', ['ErvgV4P6Fzc']],
+  ["Guns N' Roses", 'Use Your Illusion I', 'Hard Rock', 1991, 'Geffen', '2xLP', 4800, 'VG+', '0CxPbTRARqKUYighiEY9Sz', ['8SbUC-UaAxE', 'zRIbf6JqkNc']],
+  ["Guns N' Roses", 'Use Your Illusion II', 'Hard Rock', 1991, 'Geffen', '2xLP', 4800, 'VG+', '00eiw4KOJZ7eC3NBEpmH4C', ['f8OHybVhQwc']],
+  ['AC/DC', 'Back in Black', 'Hard Rock', 1980, 'Atlantic', 'LP', 3400, 'NM', '6mUdeDZCsExyJLMdAfDuwh', ['pAgnJDJN4VA', 'Lo2qQmj0_h4']],
+  ['Led Zeppelin', 'Led Zeppelin IV', 'Hard Rock', 1971, 'Atlantic', 'LP', 4200, 'VG+', '1Ugdi2OTxKopVVqsprp5pb', ['2KPEHohJMuw']],
+  ['Black Sabbath', 'Paranoid', 'Heavy Metal', 1970, 'Vertigo', 'LP', 3900, 'VG+', '4kA2o0L3tz9vFKJetiFUJI', ['0qanF-91aJo']],
+  ['Iron Maiden', 'The Number of the Beast', 'Heavy Metal', 1982, 'EMI', 'LP', 3500, 'NM', '1eNQWWDcjDNy6cpUlv1gfK', ['WxnN05vOuSM', '86URGgqONvA']],
+  ['Deep Purple', 'Machine Head', 'Hard Rock', 1972, 'Purple', 'LP', 3200, 'VG+', '1EK3a0Yctg4d3nGQzE4Uty', ['Q2FzZSBD5LE']],
+  ['Queen', 'A Night at the Opera', 'Rock', 1975, 'EMI', 'LP', 3600, 'VG+', '7HVoV2lgVsmuiHsjbbUJB4', ['25Cdc3uscxk']],
+  ['Pink Floyd', 'The Dark Side of the Moon', 'Prog Rock', 1973, 'Harvest', 'LP', 4400, 'NM', '4LH4d3cOWNNsVw41Gqt2kv', ['-0kcet4aPpQ']],
+  ['Nirvana', 'Nevermind', 'Grunge', 1991, 'DGC', 'LP', 3300, 'NM', '2UJcKiJxNryhL050F5Z1Fk', ['hTWKbfoikeg', 'vabnZ9-ex7o']],
+  ['Pearl Jam', 'Ten', 'Grunge', 1991, 'Epic', 'LP', 3000, 'VG+', '5B4PYA7wNN4WdEXdIJu58a', ['qM0zINtulhM']],
+  ['Van Halen', 'Van Halen', 'Hard Rock', 1978, 'Warner Bros.', 'LP', 2900, 'VG+', '7DdEbYFPKTZ8KB4z6L4UnQ', ['i5txwFv-zYM']],
+  ['Def Leppard', 'Hysteria', 'Hard Rock', 1987, 'Mercury', 'LP', 2600, 'VG+', '1ja2qzCrh6bZykcojbZs82', ['T7atGjCspU4']],
 ];
 
 // Real Spotify tracks used only to exercise the player. Verify they still

@@ -52,7 +52,7 @@ export function buildRecords() {
   });
 
   // Real albums follow the fictional crate on the shelf, as one rock section.
-  const official = OFFICIAL.map(([artist, title, genre, year, label, format, price, condition, albumId], k) => {
+  const official = OFFICIAL.map(([artist, title, genre, year, label, format, price, condition, albumId, youtubeIds], k) => {
     const i = RECORDS.length + k;
     const slug = slugify(`${artist} ${title}`);
     return {
@@ -68,6 +68,7 @@ export function buildRecords() {
       coverUrl: `/covers/${slug}.svg`,
       ...colorsFor(i),
       spotifyUri: `spotify:album:${albumId}`,
+      youtubeIds,
       order: i,
       inStock: true,
       official: true,

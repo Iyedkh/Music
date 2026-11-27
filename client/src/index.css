@@ -230,6 +230,16 @@ a,
   }
 }
 
+/* Phones (portrait): the YouTube player is 200px tall (YouTube's minimum) and
+   would cover the record info, so the info steps aside while YouTube is the source;
+   the video shows the song and the selected spine shows the record. */
+@media (max-width: 899px) and (max-aspect-ratio: 1/1) {
+  /* visibility, not opacity: Framer Motion owns this element's inline opacity. */
+  [data-dock='youtube'] .shelf-info {
+    visibility: hidden;
+  }
+}
+
 /* Compact + landscape (small laptops, phones on their side): too short to stack,
    so info and player move into a column right of the turntable. */
 @media (max-width: 899px) and (min-aspect-ratio: 1/1) {

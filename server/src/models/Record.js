@@ -31,6 +31,12 @@ const recordSchema = new mongoose.Schema(
     // A real commercial release: plays its actual Spotify album and never the
     // shop's generated "pressing" (that would pass synth music off as the band).
     official: { type: Boolean, default: false },
+    // Full songs from official YouTube uploads (artist or label channels), played in order.
+    youtubeIds: {
+      type: [{ type: String, match: /^[A-Za-z0-9_-]{11}$/ }],
+      default: [],
+      validate: { validator: (v) => v.length <= 20, message: 'At most 20 YouTube videos' },
+    },
     inStock: { type: Boolean, default: true, index: true },
   },
   {

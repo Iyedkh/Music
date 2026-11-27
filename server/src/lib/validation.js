@@ -27,6 +27,7 @@ export const recordCreate = z
     order: z.number().int().optional(),
     inStock: z.boolean().optional(),
     official: z.boolean().optional(),
+    youtubeIds: z.array(z.string().regex(/^[A-Za-z0-9_-]{11}$/, 'Expected a YouTube video id')).max(20).optional(),
   })
   .strict();
 

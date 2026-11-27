@@ -87,5 +87,10 @@ Queen, Pink Floyd, Nirvana, Pearl Jam, Van Halen and Def Leppard. They have `off
 
 - Metadata is factual (original year and label). Catalogue numbers are left blank rather than guessed.
 - Sleeves are the shop's own generated art, not the copyrighted originals.
-- They always play their actual Spotify album and never a generated pressing. Every album ID was
-  verified against `https://open.spotify.com/oembed`. Visitors not logged in to Spotify hear 30-second previews.
+- They never play a generated pressing. The player offers two sources:
+  - **YouTube (default):** full songs, free, no account. Only uploads from the artists' official channels
+    or their labels' official "Topic" channels, never fan uploads. Each ID was checked with
+    `https://www.youtube.com/oembed` (uploader and embeddable). The player is 200px tall, YouTube's minimum.
+  - **Spotify:** the full album. Visitors not logged in get 30-second previews, so the player shows a
+    "Log in to Spotify" link until Spotify reports full-length tracks. Album IDs were verified with
+    `https://open.spotify.com/oembed`.

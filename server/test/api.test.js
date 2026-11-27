@@ -43,7 +43,11 @@ test('seed data: 80 unique records (60 fictional + 20 real) with valid colors an
   assert.ok(recs.filter((r) => r.spotifyUri).length >= 3);
   const official = recs.filter((r) => r.official);
   assert.equal(official.length, 20);
-  for (const r of official) assert.match(r.spotifyUri, /^spotify:album:[A-Za-z0-9]{22}$/);
+  for (const r of official) {
+    assert.match(r.spotifyUri, /^spotify:album:[A-Za-z0-9]{22}$/);
+    assert.ok(r.youtubeIds.length >= 1, `${r.title} has no YouTube songs`);
+    for (const id of r.youtubeIds) assert.match(id, /^[A-Za-z0-9_-]{11}$/);
+  }
   assert.ok(official.some((r) => r.artist === 'Metallica' && r.title === 'Master of Puppets'));
   assert.ok(official.some((r) => r.artist === "Guns N' Roses" && r.title === 'Appetite for Destruction'));
 });

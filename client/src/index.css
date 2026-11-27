@@ -1,0 +1,259 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Below this the app switches to the simplified stacked layout (`max-desk:`). */
+  --breakpoint-desk: 56.25rem; /* 900px */
+  --font-display: 'Inter Tight Variable', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, Consolas, monospace;
+  --color-ink: #141210;
+  --color-cream: #f2ebdd;
+  --color-ledge: #ebe2cf;
+  --color-signal: #e0362a;
+}
+
+/* Registered so the page text colour can crossfade with the backdrop. */
+@property --fg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #141210;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+@property --bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f2ebdd;
+}
+
+.fg {
+  color: var(--fg);
+}
+
+.fg-transition {
+  transition:
+    --fg 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    --bg 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-transition {
+    transition: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.vertical-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+button,
+a,
+[role='option'] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* ───────────────────────── Layout geometry ─────────────────────────
+ * Desktop-first. Three tiers:
+ *   ≥1280  full layout
+ *   900–1279  same layout, stage and dock a little smaller so they don't collide
+ *   <900  "compact": a simplified stacked layout for phones / tablet portrait
+ * Kept here rather than in JSX so each tier's numbers sit side by side.
+ */
+
+/* On the app root so the dock (outside the views) can sit above the shelf. */
+.app {
+  --rail: 35%;
+}
+
+/* Shelf */
+.shelf {
+  --s: min(44vh, 30vw); /* sleeve size */
+}
+.shelf-top {
+  height: calc(100% - var(--rail));
+}
+.shelf-rail {
+  height: var(--rail);
+}
+.shelf-stage {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  left: calc(50% - 0.68 * var(--s));
+  top: calc(50% + 34px - 0.5 * var(--s));
+}
+.shelf-info {
+  position: absolute;
+  left: 40px;
+  bottom: 28px;
+  width: calc(50% - 0.68 * var(--s) - 64px);
+}
+.shelf-title {
+  font-size: clamp(36px, 4.6vw, 88px);
+}
+
+/* Pile */
+.pile {
+  --d: min(112vh, 70vw); /* disc diameter */
+}
+.pile-stage {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 70%;
+}
+.pile-disc {
+  position: absolute;
+  width: var(--d);
+  height: var(--d);
+  left: calc(26vw - var(--d) / 2);
+  top: calc(60vh - var(--d) / 2);
+}
+.pile-panel {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 30%;
+}
+.pile-sleeve-row {
+  position: absolute;
+  right: 40px;
+  bottom: 36px;
+}
+.pile-sleeve {
+  width: min(26vh, 17vw);
+  height: min(26vh, 17vw);
+}
+
+/* Player dock */
+.dock {
+  position: absolute;
+  width: 300px;
+}
+.dock-shelf {
+  right: 40px;
+  bottom: calc(var(--rail) + 18px);
+}
+.dock-pile {
+  left: 40px;
+  bottom: 28px;
+}
+
+@media (max-width: 1279px) {
+  .shelf {
+    --s: min(44vh, 26vw);
+  }
+  .dock {
+    width: 260px;
+  }
+}
+
+@media (max-width: 899px) {
+  .app {
+    --rail: 30%;
+  }
+  .shelf {
+    --s: min(50vw, 28vh);
+  }
+  .shelf-stage {
+    left: 5vw;
+    top: 72px;
+  }
+  .shelf-info {
+    left: 16px;
+    right: 16px;
+    bottom: auto;
+    width: auto;
+    top: calc(72px + var(--s) + 16px);
+  }
+  .shelf-title {
+    font-size: clamp(28px, 8vw, 44px);
+  }
+
+  .pile {
+    --d: min(112vw, 64vh);
+  }
+  .pile-stage {
+    inset: 0 0 auto 0;
+    width: 100%;
+    height: 46%;
+  }
+  .pile-disc {
+    left: calc(50vw - var(--d) / 2);
+    top: calc(22vh - var(--d) / 2);
+  }
+  .pile-panel {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: 54%;
+  }
+  .pile-sleeve-row {
+    right: 16px;
+    bottom: 12px;
+  }
+  .pile-sleeve {
+    width: min(22vw, 24vh);
+    height: min(22vw, 24vh);
+  }
+
+  .dock {
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+  .dock-shelf {
+    bottom: calc(var(--rail) + 10px);
+  }
+  /* Bottom of the disc area, leaving room for the small sleeve on the right. */
+  .dock-pile {
+    bottom: calc(54% + 12px);
+    right: calc(min(22vw, 24vh) + 32px);
+  }
+}
+
+/* Compact + landscape (small laptops, phones on their side): too short to stack,
+   so info and player move into a column right of the turntable. */
+@media (max-width: 899px) and (min-aspect-ratio: 1/1) {
+  .shelf {
+    --s: min(34vw, 30vh);
+  }
+  .shelf-info,
+  .dock-shelf {
+    left: calc(5vw + 1.74 * var(--s));
+    right: 16px;
+    width: auto;
+  }
+  .shelf-info {
+    top: 72px;
+  }
+  .dock-shelf {
+    /* .dock sits outside .shelf, so restate the sleeve size here */
+    --s: min(34vw, 30vh);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}

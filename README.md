@@ -1,0 +1,91 @@
+# Vinyl shop (MERN)
+
+Build order: **1) API + seed** ✅ · **2) static Shelf** ✅ · **3) player** ✅ · **4) Pile** ✅ · **5) transitions** ✅ · **6) responsive + polish** ✅
+
+## Server
+
+Requires Node 22+ and MongoDB on `127.0.0.1:27017`.
+
+```bash
+npm install
+cp server/.env.example server/.env   # then set JWT_SECRET, ADMIN_PASSWORD, STORE_NAME, STORE_CITY
+npm run seed                         # 60 records + SVG covers + admin user
+npm run dev:server                   # http://localhost:4000
+npm test                             # uses the *_test database
+```
+
+### Endpoints
+
+| Method | Path | Auth |
+|---|---|---|
+| GET | `/api/health` | – |
+| GET | `/api/store` → `{ name, city, currency }` | – |
+| GET | `/api/records?inStock=&q=&condition=` | – |
+| GET | `/api/records/:slug` | – |
+| POST | `/api/auth/login` `{ email, password }` → `{ token }` | – |
+| GET | `/api/auth/me` | Bearer |
+| POST | `/api/records` | Bearer |
+| PATCH | `/api/records/:id` | Bearer |
+| DELETE | `/api/records/:id` | Bearer |
+| GET | `/covers/:slug.svg` | – |
+
+`price` is in integer cents. `textColor` (ink `#141210` or cream `#F2EBDD`) is derived
+from `bgColor` by WCAG contrast when not supplied. The first 5 seeded records carry
+real Spotify track URIs for testing the player; the rest are `null`.
+
+## Client
+
+```bash
+npm run dev        # API on :4000 + Vite on :5173 (proxies /api and /covers)
+```
+
+React 19 + Vite, Tailwind v4, Framer Motion, Zustand, React Router.
+`/?record=<slug>` opens a specific record (the QR code links there); `/?view=pile` is the Pile view.
+
+### Layout tiers
+
+All breakpoint geometry is in `client/src/index.css` (`.shelf-*`, `.pile-*`, `.dock-*`).
+
+| Width | Layout |
+|---|---|
+| ≥ 1280px | Full desktop layout |
+| 900–1279px | Same layout; smaller sleeve and player so they don't collide |
+| < 900px, portrait | Stacked: turntable, info, player, shelf. Pile: disc on top, pile below. QR code, booth status and Pile tonearm hidden |
+| < 900px, landscape | Shelf info and player move to a column right of the turntable |
+
+### Keyboard
+
+| Key | Action |
+|---|---|
+| Space | Play / pause the selected record |
+| ← → (Shelf) · ↑ ↓ (Pile) | Previous / next record |
+| Home / End, PageUp / PageDown | Jump within the focused shelf or pile |
+| Enter / Space on the disc | Play / pause |
+
+`prefers-reduced-motion` turns off disc spin, the booth pulse, spring scrolling and layout morphs.
+
+### Audio: free "pressings"
+
+Every record plays a full-length (≈2:30–3:30) track generated in the browser
+with the Web Audio API. No account, no audio files, no licensing. The track is
+derived from the record's slug and genre, so each record always sounds the same.
+
+- `client/src/lib/audio/styles.js`: eight style families (lo-fi, jazz/bossa, ambient,
+  synth, techno/krautrock/chiptune, afro/latin groove, rock/doom/surf, folk/country/blues)
+  mapped from the catalogue's genres
+- `client/src/lib/audio/engine.js`: lookahead sequencer on the audio clock, arrangement
+  (intro, breakdown, outro), reverb/echo, vinyl crackle, per-style loudness trim and a limiter.
+  It emits the same playback events as Spotify's embed, so the disc and tonearm follow either source.
+- Records with a `spotifyUri` also get a **Pressing | Spotify** switch in the player.
+  Spotify plays 30-second previews unless the listener is logged in.
+
+### Real releases
+
+The crate also carries 20 real rock albums (`OFFICIAL` in `server/data/records.js`):
+Metallica, Guns N' Roses, AC/DC, Led Zeppelin, Black Sabbath, Iron Maiden, Deep Purple,
+Queen, Pink Floyd, Nirvana, Pearl Jam, Van Halen and Def Leppard. They have `official: true`:
+
+- Metadata is factual (original year and label). Catalogue numbers are left blank rather than guessed.
+- Sleeves are the shop's own generated art, not the copyrighted originals.
+- They always play their actual Spotify album and never a generated pressing. Every album ID was
+  verified against `https://open.spotify.com/oembed`. Visitors not logged in to Spotify hear 30-second previews.

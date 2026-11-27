@@ -1,0 +1,116 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { connectDB, disconnectDB } from '../src/db.js';
+import { Record } from '../src/models/Record.js';
+import { User } from '../src/models/User.js';
+import { slugify } from '../src/lib/slug.js';
+import { hslToHex, readableOn } from '../src/lib/colors.js';
+import { renderCover } from '../src/lib/covers.js';
+import { publicDir } from '../src/app.js';
+import { OFFICIAL, RECORDS, TEST_SPOTIFY_URIS } from '../data/records.js';
+
+const coversDir = path.join(publicDir, 'covers');
+const CONDITIONS = ['NM', 'NM', 'VG+', 'VG+', 'NM', 'VG+', 'M'];
+const FORMATS = ['LP', 'LP', 'LP', '2xLP', 'LP', 'EP', 'LP', '12"'];
+const PRICES = [1800, 2200, 2400, 2600, 2800, 3200, 3400, 3800, 4200, 5500];
+
+/** Golden-angle hue walk keeps neighbouring spines visually distinct. */
+function colorsFor(i) {
+  const hue = Math.round((i * 137.508 + 18) % 360);
+  const sat = 38 + ((i * 17) % 34);
+  const light = 34 + ((i * 23) % 36);
+  const bgColor = hslToHex(hue, sat, light);
+  const spineColor = hslToHex((hue + 8) % 360, Math.min(90, sat + 12), Math.max(18, Math.min(78, light + (light > 50 ? -14 : 14))));
+  return { bgColor, spineColor, textColor: readableOn(bgColor) };
+}
+
+export function buildRecords() {
+  const fictional = RECORDS.map(([artist, title, genre, year, label], i) => {
+    const { bgColor, spineColor } = colorsFor(i);
+    const slug = slugify(`${artist} ${title}`);
+    return {
+      title,
+      artist,
+      slug,
+      genre,
+      year,
+      label,
+      catalogNo: `${label.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase()}-${String(100 + i * 7).padStart(4, '0')}`,
+      price: PRICES[(i * 7) % PRICES.length],
+      condition: CONDITIONS[i % CONDITIONS.length],
+      format: FORMATS[(i * 3) % FORMATS.length],
+      coverUrl: `/covers/${slug}.svg`,
+      bgColor,
+      spineColor,
+      textColor: readableOn(bgColor),
+      // First few records get a real track so the player can be tested.
+      spotifyUri: TEST_SPOTIFY_URIS[i] ?? null,
+      order: i,
+      inStock: i % 13 !== 12,
+      official: false,
+    };
+  });
+
+  // Real albums follow the fictional crate on the shelf, as one rock section.
+  const official = OFFICIAL.map(([artist, title, genre, year, label, format, price, condition, albumId], k) => {
+    const i = RECORDS.length + k;
+    const slug = slugify(`${artist} ${title}`);
+    return {
+      title,
+      artist,
+      slug,
+      genre,
+      year,
+      label,
+      price,
+      condition,
+      format,
+      coverUrl: `/covers/${slug}.svg`,
+      ...colorsFor(i),
+      spotifyUri: `spotify:album:${albumId}`,
+      order: i,
+      inStock: true,
+      official: true,
+    };
+  });
+
+  return [...fictional, ...official];
+}
+
+async function main() {
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+  await connectDB();
+
+  const records = buildRecords();
+  await fs.mkdir(coversDir, { recursive: true });
+  for (const f of await fs.readdir(coversDir)) if (f.endsWith('.svg')) await fs.unlink(path.join(coversDir, f));
+  await Promise.all(records.map((r) => fs.writeFile(path.join(coversDir, `${r.slug}.svg`), renderCover(r))));
+
+  await Record.deleteMany({});
+  await Record.syncIndexes();
+  await Record.insertMany(records);
+  console.log(`Seeded ${records.length} records, wrote ${records.length} covers to ${coversDir}`);
+
+  if (ADMIN_EMAIL && ADMIN_PASSWORD) {
+    const passwordHash = await User.hashPassword(ADMIN_PASSWORD);
+    await User.updateOne(
+      { email: ADMIN_EMAIL.toLowerCase() },
+      { $set: { passwordHash, role: 'admin' } },
+      { upsert: true },
+    );
+    console.log(`Admin user upserted: ${ADMIN_EMAIL}`);
+  } else {
+    console.warn('ADMIN_EMAIL / ADMIN_PASSWORD not set, skipping admin user');
+  }
+
+  await disconnectDB();
+}
+
+// Run only when executed directly, so tests can import buildRecords().
+if (process.argv[1]?.endsWith('seed.js')) {
+  main().catch(async (err) => {
+    console.error(err);
+    await disconnectDB();
+    process.exit(1);
+  });
+}

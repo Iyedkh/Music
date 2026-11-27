@@ -45,8 +45,9 @@ export default function PlayerDock({ view }) {
   const preferred = usePlayer((s) => s.source);
   const spotifyMode = usePlayer((s) => s.spotifyMode);
   const setSource = usePlayer((s) => s.setSource);
-  const source = sourceFor(record, preferred);
-  const options = sourcesFor(record);
+  const ytFailed = usePlayer((s) => s.ytFailed);
+  const source = sourceFor(record, preferred, ytFailed);
+  const options = sourcesFor(record, ytFailed);
 
   const spotifyHost = useLazyPlayer(source === 'spotify', (mount) => {
     const { attach, fail } = usePlayer.getState();
@@ -128,7 +129,9 @@ export default function PlayerDock({ view }) {
             ))}
           </span>
         ) : (
-          <span className="shrink-0 opacity-55">Free · full track</span>
+          <span className="shrink-0 opacity-55">
+            {{ pressing: 'Free · full track', youtube: 'YouTube · full songs', spotify: 'Spotify' }[source]}
+          </span>
         )}
       </div>
 
@@ -172,7 +175,8 @@ export default function PlayerDock({ view }) {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="absolute bottom-full mb-7 w-full font-mono text-[10px] tracking-[0.12em] uppercase"
+            className="absolute bottom-full mb-8 w-full rounded-lg px-2.5 py-1.5 font-mono text-[10px] leading-snug tracking-[0.12em] uppercase shadow-[0_4px_16px_rgba(0,0,0,.25)]"
+            style={{ backgroundColor: 'var(--bg)' }}
           >
             {notice}
           </motion.p>

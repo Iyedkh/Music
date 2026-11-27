@@ -71,7 +71,8 @@ export const RECORDS = [
 //
 // YouTube: full songs from the artists' official channels or their labels'
 // official "Topic" channels only (never fan uploads). Each ID was checked with
-// https://www.youtube.com/oembed (uploader + embeddable) on 2026-11-27.
+// https://www.youtube.com/oembed (uploader) and by loading it in the YouTube IFrame
+// player (oEmbed alone misses label embed blocks, YouTube error 150) on 2026-11-27.
 export const OFFICIAL = [
   ['Metallica', "Kill 'Em All", 'Thrash Metal', 1983, 'Megaforce', 'LP', 3600, 'VG+', '6FMPDVTm8l5IrEQla46VQl', ['QALiKfoG6PQ']],
   ['Metallica', 'Ride the Lightning', 'Thrash Metal', 1984, 'Megaforce', 'LP', 3800, 'VG+', '7a1dlwArQK6OCHkr2SNlZR', ['9HZ_tx8aWuA']],
@@ -87,7 +88,7 @@ export const OFFICIAL = [
   ['Black Sabbath', 'Paranoid', 'Heavy Metal', 1970, 'Vertigo', 'LP', 3900, 'VG+', '4kA2o0L3tz9vFKJetiFUJI', ['0qanF-91aJo']],
   ['Iron Maiden', 'The Number of the Beast', 'Heavy Metal', 1982, 'EMI', 'LP', 3500, 'NM', '1eNQWWDcjDNy6cpUlv1gfK', ['WxnN05vOuSM', '86URGgqONvA']],
   ['Deep Purple', 'Machine Head', 'Hard Rock', 1972, 'Purple', 'LP', 3200, 'VG+', '1EK3a0Yctg4d3nGQzE4Uty', ['Q2FzZSBD5LE']],
-  ['Queen', 'A Night at the Opera', 'Rock', 1975, 'EMI', 'LP', 3600, 'VG+', '7HVoV2lgVsmuiHsjbbUJB4', ['25Cdc3uscxk']],
+  ['Queen', 'A Night at the Opera', 'Rock', 1975, 'EMI', 'LP', 3600, 'VG+', '7HVoV2lgVsmuiHsjbbUJB4', ['HaZpZQG2z10']],
   ['Pink Floyd', 'The Dark Side of the Moon', 'Prog Rock', 1973, 'Harvest', 'LP', 4400, 'NM', '4LH4d3cOWNNsVw41Gqt2kv', ['-0kcet4aPpQ']],
   ['Nirvana', 'Nevermind', 'Grunge', 1991, 'DGC', 'LP', 3300, 'NM', '2UJcKiJxNryhL050F5Z1Fk', ['hTWKbfoikeg', 'vabnZ9-ex7o']],
   ['Pearl Jam', 'Ten', 'Grunge', 1991, 'Epic', 'LP', 3000, 'VG+', '5B4PYA7wNN4WdEXdIJu58a', ['qM0zINtulhM']],

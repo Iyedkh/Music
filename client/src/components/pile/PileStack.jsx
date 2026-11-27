@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 
 import { motion } from 'framer-motion';
 import { morphSpring, useShop } from '../../store/useShop.js';
 import { formatPrice } from '../../lib/format.js';
+import { spineArtStyle } from '../../lib/api.js';
 import { useCompact } from '../../lib/useMedia.js';
 
 const ROW = 43; // h-10 + 3px gap
@@ -45,6 +46,8 @@ const PileSpine = memo(function PileSpine({ record, selected, currency, onPick, 
           backgroundColor: record.spineColor,
           color: record.spineText,
           boxShadow: '0 1px 0 rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12)',
+          // Real releases: the album cover runs along the spine.
+          ...spineArtStyle(record, 'to right'),
         }}
       >
         {/* Text waits for the box to finish morphing, so the squash never shows. */}

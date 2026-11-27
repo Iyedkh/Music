@@ -6,6 +6,7 @@ import { User } from '../src/models/User.js';
 import { slugify } from '../src/lib/slug.js';
 import { hslToHex, readableOn } from '../src/lib/colors.js';
 import { renderCover } from '../src/lib/covers.js';
+import { paletteFromJpeg } from '../src/lib/palette.js';
 import { publicDir } from '../src/app.js';
 import { OFFICIAL, RECORDS, TEST_SPOTIFY_URIS } from '../data/records.js';
 
@@ -105,6 +106,16 @@ async function attachOfficialArt(records) {
           r.coverUrl = ok ? large : thumb;
           r.coverCredit = 'Spotify';
           count++;
+          // Page and spine colours come from the cover itself. The 64px variant is
+          // analysed in memory only and discarded.
+          try {
+            const small = thumb.replace('ab67616d00001e02', 'ab67616d00004851');
+            const img = await fetch(small, { signal: AbortSignal.timeout(10_000) });
+            if (!img.ok) throw new Error(`image ${img.status}`);
+            Object.assign(r, paletteFromJpeg(Buffer.from(await img.arrayBuffer())));
+          } catch (err) {
+            console.warn(`Kept generated colours for ${r.artist} – ${r.title}: ${err.message}`);
+          }
         } catch (err) {
           console.warn(`No official artwork for ${r.artist} – ${r.title}: ${err.message}`);
         }

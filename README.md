@@ -89,6 +89,11 @@ Queen, Pink Floyd, Nirvana, Pearl Jam, Van Halen and Def Leppard. They have `off
 - Sleeves show the original album cover, linked from Spotify (the URL comes from Spotify's public oEmbed
   at seed time; the image is never downloaded or re-hosted) and credited "Cover art: Spotify". If it
   fails to load, the shop's generated sleeve is shown instead. `npm run seed` needs internet for this.
+- Page background and spine colours come from the cover itself: the seed decodes Spotify's 64px
+  version in memory (`server/src/lib/palette.js`, using jpeg-js) and keeps only the colours. Spines on
+  the Shelf and in the Pile show the cover, darkened under the title.
+- If YouTube refuses an album's video (label blocks embedding, or it's unavailable in the visitor's
+  country), that album switches to Spotify automatically.
 - They never play a generated pressing. The player offers two sources:
   - **YouTube (default):** full songs, free, no account. Only uploads from the artists' official channels
     or their labels' official "Topic" channels, never fan uploads. Each ID was checked with

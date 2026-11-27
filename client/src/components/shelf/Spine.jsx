@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { morphSpring } from '../../store/useShop.js';
+import { spineArtStyle } from '../../lib/api.js';
 
 export const SPINE_W = 44;
 
@@ -50,6 +51,8 @@ function Spine({ record, abs, selected, active, onPick, morph, morphDelay = 0, m
           backgroundColor: record.spineColor,
           color: record.spineText,
           boxShadow: 'inset 1px 0 0 rgba(255,255,255,.14), inset -1px 0 0 rgba(0,0,0,.22)',
+          // Real releases: the album cover runs down the spine.
+          ...spineArtStyle(record, 'to bottom'),
         }}
       >
         <motion.span

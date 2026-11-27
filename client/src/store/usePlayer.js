@@ -28,7 +28,7 @@ const clearStart = () => {
 };
 
 export const usePlayer = create((set, get) => {
-  const activeSource = (record = null) => sourceFor(record ?? get().record, get().source);
+  const activeSource = (record = null) => sourceFor(record ?? get().record, get().source, get().ytFailed);
 
   const pauseAll = () => {
     pressing.pause();
@@ -51,6 +51,7 @@ export const usePlayer = create((set, get) => {
     source: 'pressing', // visitor's preferred source; see sourceFor()
     api: 'loading', // Spotify embed: loading | ready | error
     yt: 'idle', // YouTube player: idle | loading | ready | error
+    ytFailed: {}, // slug → true when YouTube refused that record's videos (embedding off, region…)
     spotifyMode: 'unknown', // unknown | preview (30s clips: not logged in) | full
     phase: 'idle',
     cuedUri: null, // what the Spotify embed currently has loaded
@@ -103,10 +104,26 @@ export const usePlayer = create((set, get) => {
     ytUpdate(u) {
       if (activeSource() === 'youtube') get()._onUpdate(u);
     },
+    /**
+     * YouTube refused a video (embedding disabled by the label, removed, or
+     * blocked in this country). Mark the record so it falls back to Spotify,
+     * and carry on playing there if the visitor had pressed play.
+     */
     ytError(message) {
-      if (activeSource() !== 'youtube') return;
+      const record = get().record;
+      if (!record || activeSource() !== 'youtube') return;
       clearStart();
-      set({ phase: 'idle', notice: `${message} Try Spotify instead.` });
+      const wasStarting = get().phase === 'starting' || get().pendingPlay;
+      youtube?.pause();
+      set({
+        ytFailed: { ...get().ytFailed, [record.slug]: true },
+        phase: 'idle',
+        pendingPlay: false,
+        position: 0,
+        duration: 0,
+        notice: record.spotifyUri ? `${message} Playing it from Spotify instead.` : message,
+      });
+      if (wasStarting && record.spotifyUri) get().toggle(record);
     },
     ytFail(message) {
       set({ yt: 'error' });
@@ -258,9 +275,9 @@ export const armDown = (phase) => phase === 'starting' || phase === 'playing';
  * synth music off as the band. They default to YouTube (full songs, no
  * account), and use Spotify when the visitor picks it.
  */
-export function sourceFor(record, source) {
+export function sourceFor(record, source, ytFailed = {}) {
   if (!record) return 'pressing';
-  const hasYT = Boolean(record.youtubeIds?.length);
+  const hasYT = Boolean(record.youtubeIds?.length) && !ytFailed[record.slug];
   const hasSpotify = Boolean(record.spotifyUri);
   if (record.official) {
     if (source === 'spotify' && hasSpotify) return 'spotify';
@@ -271,10 +288,11 @@ export function sourceFor(record, source) {
 }
 
 /** Sources the visitor can switch between for `record`. */
-export function sourcesFor(record) {
+export function sourcesFor(record, ytFailed = {}) {
   if (!record) return [];
   if (record.official) {
-    return [record.youtubeIds?.length && 'youtube', record.spotifyUri && 'spotify'].filter(Boolean);
+    const hasYT = record.youtubeIds?.length && !ytFailed[record.slug];
+    return [hasYT && 'youtube', record.spotifyUri && 'spotify'].filter(Boolean);
   }
   return record.spotifyUri ? ['pressing', 'spotify'] : ['pressing'];
 }

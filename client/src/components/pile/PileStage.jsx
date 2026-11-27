@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { morphSpring, useShop } from '../../store/useShop.js';
 import MorphIn from '../MorphIn.jsx';
 import { armDown, usePlayer } from '../../store/usePlayer.js';
-import { assetUrl } from '../../lib/api.js';
+import { assetUrl, coverFallback } from '../../lib/api.js';
 import { formatPrice } from '../../lib/format.js';
 import PlayableDisc from '../player/PlayableDisc.jsx';
 import Tonearm from '../Tonearm.jsx';
@@ -69,6 +69,7 @@ function FlyingSleeve({ record, slotRef }) {
     >
       <img
         src={assetUrl(record.coverUrl)}
+        onError={coverFallback(record)}
         alt={`${record.title} by ${record.artist}, sleeve`}
         className="size-full object-cover select-none"
         draggable={false}
@@ -128,6 +129,11 @@ export default function PileStage({ record }) {
             <span className="mt-1.5 block font-mono text-[10px] tracking-[0.16em] uppercase">
               {record.condition} · {record.format} · {formatPrice(record.price, currency)}
             </span>
+            {record.coverCredit && (
+              <span className="mt-0.5 block font-mono text-[9px] tracking-[0.16em] uppercase opacity-60">
+                Cover art: {record.coverCredit}
+              </span>
+            )}
           </motion.p>
         </AnimatePresence>
         </MorphIn>

@@ -1,4 +1,5 @@
-import { memo, useId } from 'react';
+import { memo, useId, useState } from 'react';
+import { assetUrl } from '../lib/api.js';
 
 // Groove radii are computed once; the disc is a static SVG so spinning it is a
 // pure compositor transform.
@@ -18,8 +19,18 @@ const GROOVES = (() => {
  */
 function Vinyl({ record, className = '' }) {
   const uid = useId().replace(/:/g, '');
+  // Only real releases carry an original cover (credited); fictional ones keep the text label.
+  const [artFailed, setArtFailed] = useState(false);
+  const showArt = Boolean(record.coverCredit && record.coverUrl) && !artFailed;
   const label = record.bgColor;
   const ink = record.textColor;
+  const title = record.title.toUpperCase();
+  const artistLine = `${record.artist.toUpperCase()} · 33⅓`;
+  // Shrink the curved text so long names fit their half-circle instead of being cut off.
+  // Arc lengths: top π·118 ≈ 370, bottom π·132 ≈ 415 (viewBox units); per-glyph advance
+  // is roughly 0.68em (bold grotesk) / 0.6em (mono) plus letter-spacing.
+  const titleSize = Math.min(30, (355 / title.length - 2) / 0.68);
+  const artistSize = Math.min(18, (400 / artistLine.length - 4) / 0.6);
 
   return (
     <div className={`relative aspect-square ${className}`}>
@@ -32,6 +43,10 @@ function Vinyl({ record, className = '' }) {
           </radialGradient>
           <path id={`arc-top-${uid}`} d="M 500 500 m -118 0 a 118 118 0 1 1 236 0" />
           <path id={`arc-bot-${uid}`} d="M 500 500 m -132 0 a 132 132 0 0 0 264 0" />
+          <radialGradient id={`label-shade-${uid}`} cx="50%" cy="50%" r="50%">
+            <stop offset="80%" stopColor="#000" stopOpacity="0" />
+            <stop offset="100%" stopColor="#000" stopOpacity="0.3" />
+          </radialGradient>
         </defs>
 
         <circle cx="500" cy="500" r="499" fill={`url(#disc-${uid})`} />
@@ -52,31 +67,57 @@ function Vinyl({ record, className = '' }) {
 
         {/* centre label */}
         <circle cx="500" cy="500" r="172" fill={label} />
+        {showArt ? (
+          // Real releases: the album cover printed on the label (spins with the disc).
+          <>
+            <defs>
+              <clipPath id={`label-${uid}`}>
+                <circle cx="500" cy="500" r="172" />
+              </clipPath>
+            </defs>
+            <image
+              href={assetUrl(record.coverUrl)}
+              x="328"
+              y="328"
+              width="344"
+              height="344"
+              preserveAspectRatio="xMidYMid slice"
+              clipPath={`url(#label-${uid})`}
+              onError={() => setArtFailed(true)}
+            />
+            {/* soft vignette so the label reads as printed paper, not a sticker */}
+            <circle cx="500" cy="500" r="172" fill={`url(#label-shade-${uid})`} />
+          </>
+        ) : null}
         <circle cx="500" cy="500" r="172" fill="none" stroke="#000" strokeOpacity="0.25" strokeWidth="3" />
+        {!showArt && (
+        <>
         <text
           fill={ink}
           fontFamily="var(--font-display)"
           fontWeight="800"
-          fontSize="30"
+          fontSize={titleSize}
           letterSpacing="2"
           textAnchor="middle"
         >
           <textPath href={`#arc-top-${uid}`} startOffset="50%">
-            {record.title.toUpperCase()}
+            {title}
           </textPath>
         </text>
         <text
           fill={ink}
           fontFamily="var(--font-mono)"
-          fontSize="18"
+          fontSize={artistSize}
           letterSpacing="4"
           textAnchor="middle"
           opacity="0.8"
         >
           <textPath href={`#arc-bot-${uid}`} startOffset="50%">
-            {`${record.artist.toUpperCase()} · 33⅓`}
+            {artistLine}
           </textPath>
         </text>
+        </>
+        )}
         <circle cx="500" cy="500" r="11" fill="#e9e2d2" />
         <circle cx="500" cy="500" r="11" fill="none" stroke="#000" strokeOpacity=".4" strokeWidth="2" />
       </svg>

@@ -1,5 +1,5 @@
 import { formatTime } from '../../lib/audio/engine.js';
-import { assetUrl } from '../../lib/api.js';
+import { assetUrl, coverFallback } from '../../lib/api.js';
 import { usePlayer } from '../../store/usePlayer.js';
 
 /** Built-in player for the generated pressings: cover, title, seekable progress, play/pause. */
@@ -31,6 +31,7 @@ export default function PressingPlayer({ record }) {
     >
       <img
         src={assetUrl(record.coverUrl)}
+        onError={coverFallback(record)}
         alt=""
         className="size-[60px] shrink-0 rounded-md object-cover shadow-[0_2px_8px_rgba(0,0,0,.25)]"
         draggable={false}

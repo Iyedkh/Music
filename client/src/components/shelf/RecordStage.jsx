@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { assetUrl } from '../../lib/api.js';
+import { assetUrl, coverFallback } from '../../lib/api.js';
 import Tonearm from '../Tonearm.jsx';
 import PlayableDisc from '../player/PlayableDisc.jsx';
 import { armDown, usePlayer } from '../../store/usePlayer.js';
@@ -60,6 +60,7 @@ export default function RecordStage({ record }) {
           >
             <img
               src={assetUrl(record.coverUrl)}
+              onError={coverFallback(record)}
               alt={`${record.title} by ${record.artist}, sleeve`}
               className="size-full object-cover select-none"
               draggable={false}

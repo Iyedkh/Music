@@ -86,7 +86,9 @@ Metallica, Guns N' Roses, AC/DC, Led Zeppelin, Black Sabbath, Iron Maiden, Deep 
 Queen, Pink Floyd, Nirvana, Pearl Jam, Van Halen and Def Leppard. They have `official: true`:
 
 - Metadata is factual (original year and label). Catalogue numbers are left blank rather than guessed.
-- Sleeves are the shop's own generated art, not the copyrighted originals.
+- Sleeves show the original album cover, linked from Spotify (the URL comes from Spotify's public oEmbed
+  at seed time; the image is never downloaded or re-hosted) and credited "Cover art: Spotify". If it
+  fails to load, the shop's generated sleeve is shown instead. `npm run seed` needs internet for this.
 - They never play a generated pressing. The player offers two sources:
   - **YouTube (default):** full songs, free, no account. Only uploads from the artists' official channels
     or their labels' official "Topic" channels, never fan uploads. Each ID was checked with

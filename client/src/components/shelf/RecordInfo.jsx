@@ -14,6 +14,7 @@ function RecordInfo({ record, currency }) {
       </p>
       <p className="mt-1 font-mono text-[10px] tracking-[0.16em] uppercase opacity-55">
         {[record.label, record.catalogNo].filter(Boolean).join(' ')} · {record.year}
+        {record.coverCredit && <span> · Cover art: {record.coverCredit}</span>}
       </p>
     </div>
   );

@@ -19,6 +19,8 @@ const recordSchema = new mongoose.Schema(
     catalogNo: { type: String, trim: true, maxlength: 40 },
     genre: { type: String, trim: true, maxlength: 40 },
     coverUrl: { type: String, required: true },
+    // Who supplied the artwork when it isn't the shop's own (e.g. 'Spotify'); shown as a credit.
+    coverCredit: { type: String, trim: true, maxlength: 40 },
     bgColor: { type: String, required: true, match: HEX },
     spineColor: { type: String, required: true, match: HEX },
     textColor: { type: String, match: HEX },

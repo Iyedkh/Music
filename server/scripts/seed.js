@@ -78,6 +78,41 @@ export function buildRecords() {
   return [...fictional, ...official];
 }
 
+/**
+ * Real albums show their original cover, as published by the label to Spotify.
+ * The URL comes from Spotify's public oEmbed endpoint and is linked, never
+ * downloaded or re-hosted; the UI credits Spotify. oEmbed returns the 300px
+ * image; the same image id with the 640px size prefix is used for the big sleeve.
+ * Any album whose lookup fails keeps its generated sleeve.
+ */
+async function attachOfficialArt(records) {
+  let count = 0;
+  await Promise.all(
+    records
+      .filter((r) => r.official && r.spotifyUri)
+      .map(async (r) => {
+        const id = r.spotifyUri.split(':').pop();
+        try {
+          const res = await fetch(
+            `https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/album/${id}`)}`,
+            { signal: AbortSignal.timeout(10_000) },
+          );
+          if (!res.ok) throw new Error(`oEmbed ${res.status}`);
+          const { thumbnail_url: thumb } = await res.json();
+          if (!thumb?.startsWith('https://')) throw new Error('no thumbnail');
+          const large = thumb.replace('ab67616d00001e02', 'ab67616d0000b273');
+          const ok = large !== thumb && (await fetch(large, { method: 'HEAD', signal: AbortSignal.timeout(10_000) })).ok;
+          r.coverUrl = ok ? large : thumb;
+          r.coverCredit = 'Spotify';
+          count++;
+        } catch (err) {
+          console.warn(`No official artwork for ${r.artist} – ${r.title}: ${err.message}`);
+        }
+      }),
+  );
+  return count;
+}
+
 async function main() {
   const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
   await connectDB();
@@ -85,7 +120,12 @@ async function main() {
   const records = buildRecords();
   await fs.mkdir(coversDir, { recursive: true });
   for (const f of await fs.readdir(coversDir)) if (f.endsWith('.svg')) await fs.unlink(path.join(coversDir, f));
+  // Generated sleeves for everything: the art for fictional records, and the
+  // fallback for real ones if Spotify's image can't load.
   await Promise.all(records.map((r) => fs.writeFile(path.join(coversDir, `${r.slug}.svg`), renderCover(r))));
+
+  const withArt = await attachOfficialArt(records);
+  console.log(`Official artwork: ${withArt}/${records.filter((r) => r.official).length} real albums`);
 
   await Record.deleteMany({});
   await Record.syncIndexes();

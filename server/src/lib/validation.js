@@ -16,6 +16,7 @@ export const recordCreate = z
     catalogNo: z.string().trim().max(40).optional(),
     genre: z.string().trim().max(40).optional(),
     coverUrl: z.string().trim().min(1).max(500),
+    coverCredit: z.string().trim().max(40).optional(),
     bgColor: hex,
     spineColor: hex,
     textColor: hex.optional(),

@@ -8,6 +8,7 @@ import Header from './components/Header.jsx';
 import ShelfView from './components/shelf/ShelfView.jsx';
 import PileView from './components/pile/PileView.jsx';
 import PlayerDock from './components/player/PlayerDock.jsx';
+import WelcomeOverlay from './components/welcome/WelcomeOverlay.jsx';
 import { usePlayer } from './store/usePlayer.js';
 
 export default function App() {
@@ -111,6 +112,8 @@ export default function App() {
         (view === 'shelf' ? <ShelfView /> : <PileView />)}
 
       {status === 'ready' && <PlayerDock view={view} />}
+
+      <WelcomeOverlay />
 
       {(status === 'loading' || status === 'idle') && (
         <div className="shelf-rail absolute inset-x-0 bottom-0 bg-ledge" aria-busy="true" aria-label="Loading records" />

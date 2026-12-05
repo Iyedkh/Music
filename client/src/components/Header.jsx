@@ -73,7 +73,7 @@ export default function Header({ view }) {
           transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
           aria-hidden="true"
         />
-        Booth 2 free · {store.city}
+        <span>Live</span>
       </p>
     </header>
   );

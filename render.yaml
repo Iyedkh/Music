@@ -1,0 +1,28 @@
+# Render Blueprint for the Black Circle frontend (static site).
+# The backend (https://music-4lck.onrender.com) was created separately in the
+# Render dashboard and isn't described here.
+#
+# Dashboard: New + > Blueprint > pick this repo. Or create a Static Site by hand
+# with the same build command, publish directory, env var and rewrite rule.
+services:
+  - type: web
+    runtime: static
+    name: black-circle-web
+    # npm workspaces: install from the repo root, then build only the client.
+    buildCommand: npm ci && npm run build -w client
+    staticPublishPath: client/dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Read by Vite at build time; client/.env.production holds the same value.
+      - key: VITE_API_URL
+        value: https://music-4lck.onrender.com
+    routes:
+      # Single-page app: every path serves index.html (e.g. /?view=pile deep links).
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

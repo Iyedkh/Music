@@ -28,7 +28,8 @@ const clearStart = () => {
 };
 
 export const usePlayer = create((set, get) => {
-  const activeSource = (record = null) => sourceFor(record ?? get().record, get().source, get().ytFailed);
+  const prefs = () => ({ source: get().source, officialSource: get().officialSource, ytFailed: get().ytFailed });
+  const activeSource = (record = null) => sourceFor(record ?? get().record, prefs());
 
   const pauseAll = () => {
     pressing.pause();
@@ -48,7 +49,10 @@ export const usePlayer = create((set, get) => {
   };
 
   return {
-    source: 'pressing', // visitor's preferred source; see sourceFor()
+    source: 'pressing', // fictional records: pressing | spotify (where they have a test track)
+    // Real albums: youtube (free full songs; on phones the video sits at the
+    // bottom of the screen, see index.css) | spotify. Kept apart from `source`.
+    officialSource: 'youtube',
     api: 'loading', // Spotify embed: loading | ready | error
     yt: 'idle', // YouTube player: idle | loading | ready | error
     ytFailed: {}, // slug → true when YouTube refused that record's videos (embedding off, region…)
@@ -142,7 +146,7 @@ export const usePlayer = create((set, get) => {
         record,
         phase: 'idle',
         position: 0,
-        duration: sourceFor(record, get().source) === 'pressing' ? pressing.plan.duration * 1000 : 0,
+        duration: sourceFor(record, prefs()) === 'pressing' ? pressing.plan.duration * 1000 : 0,
         pendingPlay: false,
         notice: null,
       });
@@ -154,14 +158,24 @@ export const usePlayer = create((set, get) => {
       if (record.youtubeIds?.length && youtube && get().yt === 'ready') youtube.cue(record.youtubeIds);
     },
 
-    /** Change the preferred source (the dock's source switch). */
+    /**
+     * The dock's source switch. Real albums (YouTube | Spotify) and fictional
+     * records (Pressing | Spotify) keep separate preferences.
+     */
     setSource(source) {
-      if (source === get().source) return;
+      const record = get().record;
+      const key = record?.official ? 'officialSource' : 'source';
+      if (source === get()[key]) return;
       pauseAll();
       clearStart();
-      const record = get().record;
-      set({ source, phase: 'idle', position: 0, pendingPlay: false, notice: null });
-      set({ duration: sourceFor(record, source) === 'pressing' && record ? pressing.plan.duration * 1000 : 0 });
+      set({
+        [key]: source,
+        phase: 'idle',
+        position: 0,
+        pendingPlay: false,
+        notice: null,
+      });
+      set({ duration: record && sourceFor(record, prefs()) === 'pressing' ? pressing.plan.duration * 1000 : 0 });
     },
 
     toggle(record) {
@@ -269,18 +283,20 @@ export const usePlayer = create((set, get) => {
 export const armDown = (phase) => phase === 'starting' || phase === 'playing';
 
 /**
- * Which source plays `record`, given the visitor's preferred `source`.
+ * Which source plays `record`, given the visitor's preferences
+ * `{ source, officialSource, ytFailed }`.
  *
  * Real releases (`official`) never use the generated pressing, which would pass
- * synth music off as the band. They default to YouTube (full songs, no
- * account), and use Spotify when the visitor picks it.
+ * synth music off as the band. They use `officialSource`: YouTube (full songs,
+ * no account) by default, Spotify when the visitor picks it, and
+ * Spotify whenever YouTube refused that album's videos.
  */
-export function sourceFor(record, source, ytFailed = {}) {
+export function sourceFor(record, { source = 'pressing', officialSource = 'youtube', ytFailed = {} } = {}) {
   if (!record) return 'pressing';
   const hasYT = Boolean(record.youtubeIds?.length) && !ytFailed[record.slug];
   const hasSpotify = Boolean(record.spotifyUri);
   if (record.official) {
-    if (source === 'spotify' && hasSpotify) return 'spotify';
+    if (officialSource === 'spotify' && hasSpotify) return 'spotify';
     if (hasYT) return 'youtube';
     return hasSpotify ? 'spotify' : 'pressing';
   }

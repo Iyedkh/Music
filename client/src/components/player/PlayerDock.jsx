@@ -11,7 +11,10 @@ const YT_H = 200; // YouTube requires embedded players to be at least 200×200
 
 const label = { idle: 'Cued', starting: 'Dropping the needle', playing: 'Now playing', paused: 'Paused' };
 const SOURCE_LABEL = { pressing: 'Pressing', youtube: 'YouTube', spotify: 'Spotify' };
-const SPOTIFY_LOGIN = 'https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F';
+// After logging in, land on Spotify's account status page rather than
+// open.spotify.com: devices with the Spotify app hand open.spotify.com links to
+// the app, which takes the visitor out of the browser (where the embed needs the login).
+const SPOTIFY_LOGIN = 'https://accounts.spotify.com/login?continue=https%3A%2F%2Faccounts.spotify.com%2Fstatus';
 
 /** Creates a third-party player inside the returned host the first time `active` is true. */
 function useLazyPlayer(active, create) {
@@ -43,10 +46,11 @@ export default function PlayerDock({ view }) {
   const phase = usePlayer((s) => s.phase);
   const notice = usePlayer((s) => s.notice);
   const preferred = usePlayer((s) => s.source);
+  const officialSource = usePlayer((s) => s.officialSource);
   const spotifyMode = usePlayer((s) => s.spotifyMode);
   const setSource = usePlayer((s) => s.setSource);
   const ytFailed = usePlayer((s) => s.ytFailed);
-  const source = sourceFor(record, preferred, ytFailed);
+  const source = sourceFor(record, { source: preferred, officialSource, ytFailed });
   const options = sourcesFor(record, ytFailed);
 
   const spotifyHost = useLazyPlayer(source === 'spotify', (mount) => {

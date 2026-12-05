@@ -95,6 +95,8 @@ Queen, Pink Floyd, Nirvana, Pearl Jam, Van Halen and Def Leppard. They have `off
 - If YouTube refuses an album's video (label blocks embedding, or it's unavailable in the visitor's
   country), that album switches to Spotify automatically.
 - They never play a generated pressing. The player offers two sources:
+  - On phones the YouTube player sits in its own band at the bottom of the screen (it must stay
+    visible at 200×200 or more), with the shelf or the pile list moved up above it.
   - **YouTube (default):** full songs, free, no account. Only uploads from the artists' official channels
     or their labels' official "Topic" channels, never fan uploads. Each ID was checked with
     `https://www.youtube.com/oembed` (uploader and embeddable). The player is 200px tall, YouTube's minimum.

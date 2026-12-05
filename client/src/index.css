@@ -230,10 +230,35 @@ a,
   }
 }
 
-/* Phones (portrait): the YouTube player is 200px tall (YouTube's minimum) and
-   would cover the record info, so the info steps aside while YouTube is the source;
-   the video shows the song and the selected spine shows the record. */
+/* Phones (portrait) with the YouTube player: it must stay visible at 200px or
+   more (YouTube's minimum), so it gets its own band at the bottom of the
+   screen, and the shelf / pile list move up to sit above it. */
 @media (max-width: 899px) and (max-aspect-ratio: 1/1) {
+  [data-dock='youtube'] .app {
+    --dock-h: 248px; /* label row (taller pill in the Pile) + 200px player + margins */
+    --rail: 20%;
+  }
+  [data-dock='youtube'] .dock {
+    top: auto;
+    bottom: 10px;
+    left: 16px;
+    right: 16px;
+  }
+  [data-dock='youtube'] .shelf-rail {
+    bottom: var(--dock-h);
+  }
+  /* Pile: the disc area gets a little shorter so the list keeps room to scroll. */
+  [data-dock='youtube'] .pile-stage {
+    height: 36%;
+  }
+  [data-dock='youtube'] .pile-panel {
+    bottom: var(--dock-h);
+    height: calc(64% - var(--dock-h));
+  }
+}
+/* Short phones: not enough height for turntable, info, shelf and player, so
+   the info steps aside (the video shows the song, the spine shows the record). */
+@media (max-width: 899px) and (max-aspect-ratio: 1/1) and (max-height: 739px) {
   /* visibility, not opacity: Framer Motion owns this element's inline opacity. */
   [data-dock='youtube'] .shelf-info {
     visibility: hidden;

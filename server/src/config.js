@@ -16,7 +16,7 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '8h',
   clientOrigin: (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
   store: {
-    name: process.env.STORE_NAME ?? 'Dead Wax',
+    name: process.env.STORE_NAME ?? 'Black Circle',
     city: process.env.STORE_CITY ?? 'Marseille',
     currency: process.env.STORE_CURRENCY ?? 'EUR',
   },

@@ -30,19 +30,18 @@ after(async () => {
   await disconnectDB();
 });
 
-test('seed data: 80 unique records (60 fictional + 20 real) with valid colors and covers', () => {
+test('seed data: 37 unique real albums with valid colors and fallback covers', () => {
   const recs = buildRecords();
-  assert.equal(recs.length, 80);
-  assert.equal(new Set(recs.map((r) => r.slug)).size, 80);
-  assert.equal(new Set(recs.map((r) => r.spineColor)).size, 80);
+  assert.equal(recs.length, 37);
+  assert.equal(new Set(recs.map((r) => r.slug)).size, 37);
+  assert.equal(new Set(recs.map((r) => r.spineColor)).size, 37);
   for (const r of recs) {
     assert.match(r.bgColor, /^#[0-9A-F]{6}$/);
     const svg = renderCover(r);
     assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
   }
-  assert.ok(recs.filter((r) => r.spotifyUri).length >= 3);
   const official = recs.filter((r) => r.official);
-  assert.equal(official.length, 20);
+  assert.equal(official.length, recs.length, 'the crate holds real releases only');
   for (const r of official) {
     assert.match(r.spotifyUri, /^spotify:album:[A-Za-z0-9]{22}$/);
     assert.ok(r.youtubeIds.length >= 1, `${r.title} has no YouTube songs`);
@@ -50,6 +49,10 @@ test('seed data: 80 unique records (60 fictional + 20 real) with valid colors an
   }
   assert.ok(official.some((r) => r.artist === 'Metallica' && r.title === 'Master of Puppets'));
   assert.ok(official.some((r) => r.artist === "Guns N' Roses" && r.title === 'Appetite for Destruction'));
+  for (const artist of ['Radiohead', 'Arctic Monkeys', 'Gary Moore', 'Type O Negative', 'Linkin Park', 'Scorpions']) {
+    assert.ok(official.some((r) => r.artist === artist), `missing ${artist}`);
+  }
+  assert.equal(official.filter((r) => r.artist === 'Pink Floyd').length, 4);
 });
 
 test('GET /api/health', async () => {
@@ -59,7 +62,7 @@ test('GET /api/health', async () => {
 
 test('GET /api/records returns all records in shelf order', async () => {
   const res = await request(app).get('/api/records').expect(200);
-  assert.equal(res.body.count, 80);
+  assert.equal(res.body.count, 37);
   const orders = res.body.records.map((r) => r.order);
   assert.deepEqual(orders, [...orders].sort((a, b) => a - b));
   const r = res.body.records[0];
@@ -72,14 +75,14 @@ test('GET /api/records returns all records in shelf order', async () => {
 test('GET /api/records filters', async () => {
   const inStock = await request(app).get('/api/records?inStock=false').expect(200);
   assert.ok(inStock.body.records.every((r) => r.inStock === false));
-  const q = await request(app).get('/api/records?q=velvet').expect(200);
-  assert.ok(q.body.count >= 2);
+  const q = await request(app).get('/api/records?q=metallica').expect(200);
+  assert.equal(q.body.count, 5);
   await request(app).get('/api/records?inStock=maybe').expect(400);
 });
 
 test('GET /api/records/:slug', async () => {
-  const res = await request(app).get('/api/records/marlow-static-low-tide-radio').expect(200);
-  assert.equal(res.body.record.title, 'Low Tide Radio');
+  const res = await request(app).get('/api/records/radiohead-ok-computer').expect(200);
+  assert.equal(res.body.record.title, 'OK Computer');
   await request(app).get('/api/records/does-not-exist').expect(404);
 });
 
@@ -115,7 +118,7 @@ test('admin CRUD', async () => {
   const created = await request(app).post('/api/records').set(auth).send(body).expect(201);
   const rec = created.body.record;
   assert.equal(rec.slug, 'qa-band-test-pressing');
-  assert.equal(rec.order, 80);
+  assert.equal(rec.order, 37);
   assert.equal(rec.textColor, '#141210'); // dark ink on yellow
 
   await request(app).post('/api/records').set(auth).send(body).expect(409);

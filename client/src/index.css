@@ -230,38 +230,48 @@ a,
   }
 }
 
-/* Phones (portrait) with the YouTube player: it must stay visible at 200px or
-   more (YouTube's minimum), so it gets its own band at the bottom of the
-   screen, and the shelf / pile list move up to sit above it. */
+/* Phones (portrait) with the YouTube player: the page scrolls. The first
+   screen is the whole Shelf / Pile (with a bigger turntable), and the YouTube
+   player sits below it, reached by scrolling down. (It must stay at 200px or
+   more, YouTube's minimum; scrolling past it is fine.) */
 @media (max-width: 899px) and (max-aspect-ratio: 1/1) {
-  [data-dock='youtube'] .app {
-    --dock-h: 248px; /* label row (taller pill in the Pile) + 200px player + margins */
-    --rail: 20%;
+  html[data-dock='youtube'] body {
+    overflow-x: hidden;
+    overflow-y: auto;
   }
+  [data-dock='youtube'] .app {
+    --dock-h: 264px; /* label row + 200px player + breathing room */
+    height: calc(100dvh + var(--dock-h));
+  }
+  /* The views fill exactly the first screen... */
+  [data-dock='youtube'] .shelf,
+  [data-dock='youtube'] .pile {
+    bottom: var(--dock-h);
+  }
+  /* ...with the sleeve and turntable as large as fits the width
+     (the tonearm reaches ~1.62× the sleeve size from its left edge). */
+  [data-dock='youtube'] .shelf {
+    --s: min(56vw, 34vh);
+  }
+  /* ...and the player below the fold. */
   [data-dock='youtube'] .dock {
     top: auto;
-    bottom: 10px;
+    bottom: 24px;
     left: 16px;
     right: 16px;
   }
-  [data-dock='youtube'] .shelf-rail {
-    bottom: var(--dock-h);
-  }
-  /* Pile: the disc area gets a little shorter so the list keeps room to scroll. */
-  [data-dock='youtube'] .pile-stage {
-    height: 36%;
-  }
-  [data-dock='youtube'] .pile-panel {
-    bottom: var(--dock-h);
-    height: calc(64% - var(--dock-h));
-  }
 }
-/* Short phones: not enough height for turntable, info, shelf and player, so
-   the info steps aside (the video shows the song, the spine shows the record). */
-@media (max-width: 899px) and (max-aspect-ratio: 1/1) and (max-height: 739px) {
-  /* visibility, not opacity: Framer Motion owns this element's inline opacity. */
+/* Taller phones: the turntable can't grow wider than the screen allows, so
+   use the spare height for air above it and a larger title. */
+@media (max-width: 899px) and (max-aspect-ratio: 1/1) and (min-height: 780px) {
+  [data-dock='youtube'] .shelf-stage {
+    top: 100px;
+  }
   [data-dock='youtube'] .shelf-info {
-    visibility: hidden;
+    top: calc(100px + var(--s) + 28px);
+  }
+  [data-dock='youtube'] .shelf-title {
+    font-size: clamp(34px, 10vw, 52px);
   }
 }
 

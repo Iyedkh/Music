@@ -1,4 +1,4 @@
-# Vinyl shop (MERN)
+# Black Circle: vinyl shop (MERN)
 
 Build order: **1) API + seed** ✅ · **2) static Shelf** ✅ · **3) player** ✅ · **4) Pile** ✅ · **5) transitions** ✅ · **6) responsive + polish** ✅
 
@@ -9,7 +9,7 @@ Requires Node 22+ and MongoDB on `127.0.0.1:27017`.
 ```bash
 npm install
 cp server/.env.example server/.env   # then set JWT_SECRET, ADMIN_PASSWORD, STORE_NAME, STORE_CITY
-npm run seed                         # 60 records + SVG covers + admin user
+npm run seed                         # 37 albums, covers & colours from Spotify, admin user
 npm run dev:server                   # http://localhost:4000
 npm test                             # uses the *_test database
 ```
@@ -64,11 +64,12 @@ All breakpoint geometry is in `client/src/index.css` (`.shelf-*`, `.pile-*`, `.d
 
 `prefers-reduced-motion` turns off disc spin, the booth pulse, spring scrolling and layout morphs.
 
-### Audio: free "pressings"
+### Audio: generated "pressings" (currently unused)
 
-Every record plays a full-length (≈2:30–3:30) track generated in the browser
-with the Web Audio API. No account, no audio files, no licensing. The track is
-derived from the record's slug and genre, so each record always sounds the same.
+The crate now holds only real albums, which play YouTube or Spotify, so this
+engine isn't used by any record at the moment. It's kept for records without a
+real recording: such a record would play a full-length (≈2:30–3:30) track
+generated in the browser with the Web Audio API, derived from its slug and genre.
 
 - `client/src/lib/audio/styles.js`: eight style families (lo-fi, jazz/bossa, ambient,
   synth, techno/krautrock/chiptune, afro/latin groove, rock/doom/surf, folk/country/blues)
@@ -81,9 +82,10 @@ derived from the record's slug and genre, so each record always sounds the same.
 
 ### Real releases
 
-The crate also carries 20 real rock albums (`OFFICIAL` in `server/data/records.js`):
-Metallica, Guns N' Roses, AC/DC, Led Zeppelin, Black Sabbath, Iron Maiden, Deep Purple,
-Queen, Pink Floyd, Nirvana, Pearl Jam, Van Halen and Def Leppard. They have `official: true`:
+The crate is 37 real rock albums (`OFFICIAL` in `server/data/records.js`): Metallica,
+Guns N' Roses, AC/DC, Led Zeppelin, Black Sabbath, Iron Maiden, Deep Purple, Queen,
+Pink Floyd, Nirvana, Pearl Jam, Van Halen, Def Leppard, Radiohead, Arctic Monkeys,
+Gary Moore, Type O Negative, Linkin Park and Scorpions. They have `official: true`:
 
 - Metadata is factual (original year and label). Catalogue numbers are left blank rather than guessed.
 - Sleeves show the original album cover, linked from Spotify (the URL comes from Spotify's public oEmbed
@@ -95,8 +97,8 @@ Queen, Pink Floyd, Nirvana, Pearl Jam, Van Halen and Def Leppard. They have `off
 - If YouTube refuses an album's video (label blocks embedding, or it's unavailable in the visitor's
   country), that album switches to Spotify automatically.
 - They never play a generated pressing. The player offers two sources:
-  - On phones the YouTube player sits in its own band at the bottom of the screen (it must stay
-    visible at 200×200 or more), with the shelf or the pile list moved up above it.
+  - On phones the page scrolls: the first screen is the whole Shelf or Pile (with a larger
+    turntable), and the YouTube player (200×200 or more, YouTube's minimum) sits below it.
   - **YouTube (default):** full songs, free, no account. Only uploads from the artists' official channels
     or their labels' official "Topic" channels, never fan uploads. Each ID was checked with
     `https://www.youtube.com/oembed` (uploader and embeddable). The player is 200px tall, YouTube's minimum.

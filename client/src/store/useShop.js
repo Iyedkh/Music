@@ -7,7 +7,7 @@ export const MORPH_MS = 1600;
 /** Shared-element transition between Shelf and Pile. */
 export const morphSpring = (delay = 0) => ({ type: 'spring', stiffness: 170, damping: 26, mass: 1, delay });
 
-const DEFAULT_STORE ={ name: 'Dead Wax', city: 'Marseille', currency: 'EUR' };
+const DEFAULT_STORE ={ name: 'Black Circle', city: 'Marseille', currency: 'EUR' };
 
 /** Adds derived fields the UI needs on every render, computed once. */
 const prepare = (records) =>

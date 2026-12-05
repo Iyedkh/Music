@@ -8,14 +8,14 @@ import { hslToHex, readableOn } from '../src/lib/colors.js';
 import { renderCover } from '../src/lib/covers.js';
 import { paletteFromJpeg } from '../src/lib/palette.js';
 import { publicDir } from '../src/app.js';
-import { OFFICIAL, RECORDS, TEST_SPOTIFY_URIS } from '../data/records.js';
+import { OFFICIAL } from '../data/records.js';
 
 const coversDir = path.join(publicDir, 'covers');
-const CONDITIONS = ['NM', 'NM', 'VG+', 'VG+', 'NM', 'VG+', 'M'];
-const FORMATS = ['LP', 'LP', 'LP', '2xLP', 'LP', 'EP', 'LP', '12"'];
-const PRICES = [1800, 2200, 2400, 2600, 2800, 3200, 3400, 3800, 4200, 5500];
 
-/** Golden-angle hue walk keeps neighbouring spines visually distinct. */
+/**
+ * Fallback colours (golden-angle hue walk, so neighbouring spines differ) for
+ * any album whose cover can't be analysed; normally the cover's own colours win.
+ */
 function colorsFor(i) {
   const hue = Math.round((i * 137.508 + 18) % 360);
   const sat = 38 + ((i * 17) % 34);
@@ -25,36 +25,9 @@ function colorsFor(i) {
   return { bgColor, spineColor, textColor: readableOn(bgColor) };
 }
 
+/** The crate: real releases only, in shelf order. */
 export function buildRecords() {
-  const fictional = RECORDS.map(([artist, title, genre, year, label], i) => {
-    const { bgColor, spineColor } = colorsFor(i);
-    const slug = slugify(`${artist} ${title}`);
-    return {
-      title,
-      artist,
-      slug,
-      genre,
-      year,
-      label,
-      catalogNo: `${label.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase()}-${String(100 + i * 7).padStart(4, '0')}`,
-      price: PRICES[(i * 7) % PRICES.length],
-      condition: CONDITIONS[i % CONDITIONS.length],
-      format: FORMATS[(i * 3) % FORMATS.length],
-      coverUrl: `/covers/${slug}.svg`,
-      bgColor,
-      spineColor,
-      textColor: readableOn(bgColor),
-      // First few records get a real track so the player can be tested.
-      spotifyUri: TEST_SPOTIFY_URIS[i] ?? null,
-      order: i,
-      inStock: i % 13 !== 12,
-      official: false,
-    };
-  });
-
-  // Real albums follow the fictional crate on the shelf, as one rock section.
-  const official = OFFICIAL.map(([artist, title, genre, year, label, format, price, condition, albumId, youtubeIds], k) => {
-    const i = RECORDS.length + k;
+  return OFFICIAL.map(([artist, title, genre, year, label, format, price, condition, albumId, youtubeIds], i) => {
     const slug = slugify(`${artist} ${title}`);
     return {
       title,
@@ -75,8 +48,6 @@ export function buildRecords() {
       official: true,
     };
   });
-
-  return [...fictional, ...official];
 }
 
 /**
@@ -131,8 +102,7 @@ async function main() {
   const records = buildRecords();
   await fs.mkdir(coversDir, { recursive: true });
   for (const f of await fs.readdir(coversDir)) if (f.endsWith('.svg')) await fs.unlink(path.join(coversDir, f));
-  // Generated sleeves for everything: the art for fictional records, and the
-  // fallback for real ones if Spotify's image can't load.
+  // Generated sleeves: the fallback if an album's Spotify cover can't load.
   await Promise.all(records.map((r) => fs.writeFile(path.join(coversDir, `${r.slug}.svg`), renderCover(r))));
 
   const withArt = await attachOfficialArt(records);
